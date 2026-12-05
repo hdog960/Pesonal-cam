@@ -1,0 +1,11 @@
+# GitHub Pages is configured to publish from main at the repository root.
+exclude:
+  - src
+  - tests
+  - scripts
+  - docs
+  - site/index.html
+  - CHANGELOG.md
+  - README.md
+  - pyproject.toml
+  - uv.lock
