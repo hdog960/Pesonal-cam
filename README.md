@@ -3,6 +3,7 @@
 Personal Cam streams the live webcam and microphone on your Windows PC to one paired iPhone over your home network. Open the Windows app, press **Start**, and open the Home Screen viewer. Press **Stop** to release both devices.
 
 - [Set up Windows and the iPhone](docs/SETUP.md)
+- [Download the Windows x64 release candidate and checksums](https://github.com/hdog960/Pesonal-cam/releases/tag/v1.0.0-rc.2)
 - [Current verification and outstanding acceptance](docs/FINAL-ACCEPTANCE.md)
 - [Architecture](docs/ARCHITECTURE.md) and [threat model](docs/THREAT-MODEL.md)
 - [Dependency licenses and distribution status](docs/THIRD-PARTY.md)
