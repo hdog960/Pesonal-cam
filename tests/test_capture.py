@@ -1,4 +1,5 @@
 import asyncio
+import errno
 import sys
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from av import VideoFrame
 from aiortc.mediastreams import MediaStreamError
 
 from personal_cam.capture import Capture, CaptureTrack, unpack_video
+from personal_cam import capture_worker
 from personal_cam.capture_worker import pack_video
 
 
@@ -18,6 +20,14 @@ def test_video_pipe_carries_only_visible_planes():
     assert len(packed) == 642 * 480 * 3 // 2
     decoded = unpack_video(642, 480, packed)
     assert pack_video(decoded) == packed
+
+
+def test_directshow_without_capture_devices_returns_empty_lists(monkeypatch):
+    def no_devices(_):
+        raise OSError(errno.EIO, "DirectShow capture classes unavailable")
+
+    monkeypatch.setattr(capture_worker, "enumerate_input_devices", no_devices)
+    assert capture_worker.devices() == {"video": [], "audio": []}
 
 
 @pytest.mark.asyncio

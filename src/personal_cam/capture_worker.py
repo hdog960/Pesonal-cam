@@ -1,4 +1,5 @@
 """DirectShow capture in a disposable process. Output is an anonymous pipe."""
+import errno
 import json
 import logging
 import struct
@@ -14,7 +15,15 @@ MODES = ((1280, 720, 30), (640, 480, 30), (640, 480, 15), None)
 
 def devices():
     found = {"video": [], "audio": []}
-    for device in enumerate_input_devices("dshow"):
+    try:
+        installed = enumerate_input_devices("dshow")
+    except OSError as error:
+        # DirectShow returns EIO when an input device class is empty or
+        # unavailable, including on headless Windows CI machines.
+        if error.errno != errno.EIO:
+            raise
+        return found
+    for device in installed:
         for kind in found:
             if kind in device.media_types:
                 found[kind].append([device.name, device.description or device.name])
