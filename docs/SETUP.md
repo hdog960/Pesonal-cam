@@ -12,7 +12,7 @@ For a stable shortcut, reserve the PC's current local IPv4 address in your route
 
 1. In Windows **Phone setup**, choose **Export iPhone trust profile**. Move `Personal-Cam.mobileconfig` to the iPhone using a USB storage device you control, or an existing authenticated file-transfer channel. Open the file on the iPhone. The unsigned profile contains only this PC's public CA, whose SHA-256 fingerprint Windows displays. Proceed only if you received the file directly from your own PC. If your iOS build cannot open the file from Files, try opening the same profile as an attachment through your authenticated transfer channel.
 2. Open **Settings** and install the downloaded profile. Then enable full trust for the matching Personal Cam CA under **General → About → Certificate Trust Settings**. Keep the private key on the PC. A trusted CA can authenticate certificates, so remove its iPhone trust if you retire or reset Personal Cam.
-3. Type the HTTPS address shown in Windows into Safari. If Safari warns about the certificate, check the address and installation before continuing. In Safari, choose **Share → Add to Home Screen**. Open the new icon.
+3. Type the HTTPS address shown in Windows into Safari. If iOS asks, allow local-network access. If Safari warns about the certificate, check the address and installation before continuing. In Safari, choose **Share → Add to Home Screen**. Open the new icon.
 4. On Windows, choose **Start pairing**. Enter its eight-digit code on the iPhone and choose **Approve phone** on Windows only when you initiated that request.
 
 ## Everyday use

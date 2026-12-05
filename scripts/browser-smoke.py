@@ -35,7 +35,7 @@ async def check(directory, engine, media_check):
     authority = create_tls(vault, "127.0.0.1")
     lan = Lan(1, "Browser test", "127.0.0.1", IPv4Network("127.0.0.0/8"))
     capture = Capture()
-    server = ViewerServer(vault, capture, lan, allow_loopback=True)
+    server = ViewerServer(vault, capture, lan)
     runner = web.AppRunner(server.app, access_log=None)
     await runner.setup()
     site = web.TCPSite(runner, lan.address, 0, ssl_context=authority.context)

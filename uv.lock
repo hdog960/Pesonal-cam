@@ -599,7 +599,7 @@ wheels = [
 
 [[package]]
 name = "personal-cam"
-version = "1.0.0rc1"
+version = "1.0.0rc2"
 source = { virtual = "." }
 dependencies = [
     { name = "aiohttp" },

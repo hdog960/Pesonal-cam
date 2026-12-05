@@ -73,12 +73,10 @@ def restrict_ice(peer, local_ip, remote_ip, ports=UDP_PORTS, interface_index=Non
         connection.get_component_candidates = gather
 
 
-def local_offer(raw, remote_ip, network, *, allow_loopback=False):
+def local_offer(raw, remote_ip, network):
     source = IPv4Address(remote_ip)
     if source not in network or source.is_multicast or source.is_unspecified:
         raise ValueError("Phone is outside the selected LAN")
-    if source.is_loopback and not allow_loopback:
-        raise ValueError("Unexpected loopback client")
     if len(raw) > 24000 or len(raw.splitlines()) > 300:
         raise ValueError("Offer exceeds limits")
     description = SessionDescription.parse(raw)
@@ -117,8 +115,8 @@ def local_offer(raw, remote_ip, network, *, allow_loopback=False):
 
 
 async def make_answer(raw, local_ip, remote_ip, network, tracks, *,
-                      ports=UDP_PORTS, allow_loopback=False, interface_index=None):
-    offer = local_offer(raw, remote_ip, network, allow_loopback=allow_loopback)
+                      ports=UDP_PORTS, interface_index=None):
+    offer = local_offer(raw, remote_ip, network)
     description = SessionDescription.parse(offer)
     peer = RTCPeerConnection(RTCConfiguration(
         iceServers=[], bundlePolicy=RTCBundlePolicy.MAX_BUNDLE,

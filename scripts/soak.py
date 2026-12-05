@@ -36,7 +36,7 @@ async def soak(seconds, high_resolution):
     sources = synthetic_tracks(1280, 720) if high_resolution else synthetic_tracks()
     host, answer = await make_answer(
         phone.localDescription.sdp, address, address, IPv4Network("127.0.0.0/8"),
-        sources, ports=(0,), allow_loopback=True,
+        sources, ports=(0,), interface_index=1,
     )
 
     async def drain(kind):

@@ -19,7 +19,7 @@ async def test_trusted_https_pairing_origin_and_revocation(tmp_path):
     vault = Vault(tmp_path)
     identity = create_tls(vault, "127.0.0.1")
     lan = Lan(1, "Test interface", "127.0.0.1", IPv4Network("127.0.0.0/8"))
-    viewer = ViewerServer(vault, Stopped(), lan, allow_loopback=True)
+    viewer = ViewerServer(vault, Stopped(), lan)
     runner = web.AppRunner(viewer.app, access_log=None)
     await runner.setup()
     site = web.TCPSite(runner, "127.0.0.1", 0, ssl_context=identity.context)

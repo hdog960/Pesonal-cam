@@ -36,4 +36,8 @@ while names:
 python_license = Path(sys.base_prefix) / "LICENSE.txt"
 if python_license.is_file():
     shutil.copyfile(python_license, root / "CPython-LICENSE.txt")
+for library in ("tcl", "tk"):
+    found = next(Path(sys.base_prefix).glob(f"tcl/{library}*/license.terms"), None)
+    if found:
+        shutil.copyfile(found, root / f"{library.upper()}-LICENSE.txt")
 (root / "components.txt").write_text("\n".join(sorted(index)) + "\n", encoding="utf-8")

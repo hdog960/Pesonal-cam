@@ -17,4 +17,4 @@ uv run --no-sync pytest -q
 ./scripts/build.ps1
 ```
 
-The build uses an MSVC x64 developer environment to compile PyAV against the pinned LGPL FFmpeg DLLs. It writes a ZIP and its SHA-256 file in `dist`. Tests use generated media. For a continuous synthetic session, run `uv run --no-sync python scripts/soak.py --seconds 3600`. For the actual viewer on desktop Edge, run `uv run --no-sync python scripts/browser-smoke.py --media`.
+The build uses MSYS2 UCRT64 for FFmpeg, Opus and libvpx, and MSVC x64 build tools for PyAV. Install `make`, `diffutils`, `patch`, `perl` and the UCRT64 `gcc`, `nasm` and `pkgconf` packages in the build environment. Use `-Bash` on `prepare-lgpl.ps1` if MSYS2 is installed at a custom path. The build writes the portable ZIP, corresponding media source ZIP and their checksums in `dist`. Tests use generated media. For a continuous synthetic session, run `uv run --no-sync python scripts/soak.py --seconds 3600`. For the actual viewer on desktop Edge, run `uv run --no-sync python scripts/browser-smoke.py --media`.

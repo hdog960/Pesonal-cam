@@ -41,11 +41,10 @@ class Lease:
 
 
 class ViewerServer:
-    def __init__(self, vault, capture, lan, *, allow_loopback=False):
+    def __init__(self, vault, capture, lan):
         self.capture = capture
         self.lan = lan
         self.origin = lan.origin
-        self.allow_loopback = allow_loopback
         self.pairing = Pairing(vault)
         self.lock = asyncio.Lock()
         self.lease = None
@@ -69,7 +68,7 @@ class ViewerServer:
                 raise web.HTTPServiceUnavailable()
             if request.headers.get("Host") != self.origin.removeprefix("https://"):
                 raise web.HTTPMisdirectedRequest()
-            if not self.lan.permits(request.remote, allow_loopback=self.allow_loopback):
+            if not self.lan.permits(request.remote):
                 raise web.HTTPForbidden()
             if request.method == "POST":
                 if request.headers.get("Origin") != self.origin:
@@ -162,7 +161,6 @@ class ViewerServer:
                 async with asyncio.timeout(5):
                     peer, answer = await make_answer(
                         sdp, self.lan.address, request.remote, self.lan.subnet, tracks,
-                        allow_loopback=self.allow_loopback,
                         interface_index=self.lan.index,
                     )
                 if not self.permitted or not self.capture.healthy:

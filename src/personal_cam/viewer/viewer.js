@@ -23,15 +23,22 @@ function message(text, controls = "") {
   pairSafari.hidden = controls !== "safari";
 }
 
-function api(path, data, keepalive = false) {
+async function api(path, data, keepalive = false) {
   const options = { cache: "no-store", credentials: "same-origin", keepalive };
-  if (!keepalive) options.signal = AbortSignal.timeout(6000);
   if (data !== undefined) {
     options.method = "POST";
     options.headers = { "Content-Type": "application/json" };
     options.body = JSON.stringify(data);
   }
-  return fetch("/api/" + path, options);
+  if (keepalive) return fetch("/api/" + path, options);
+  const controller = new AbortController();
+  options.signal = controller.signal;
+  const deadline = setTimeout(() => controller.abort(), 6000);
+  try {
+    return await fetch("/api/" + path, options);
+  } finally {
+    clearTimeout(deadline);
+  }
 }
 
 function reset() {
@@ -173,7 +180,8 @@ async function connect() {
     await connection.setLocalDescription(await connection.createOffer());
     await waitForIce(connection);
     if (current !== generation) return;
-    const response = await api("offer", connection.localDescription.toJSON());
+    const { type, sdp } = connection.localDescription;
+    const response = await api("offer", { type, sdp });
     if (response.status === 409) {
       disconnected(current, "The feed is open on another screen. Retrying…");
       return;

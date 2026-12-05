@@ -56,13 +56,13 @@ class Lan:
     def origin(self):
         return f"https://{self.address}:{HTTPS_PORT}"
 
-    def permits(self, address, *, allow_loopback=False):
+    def permits(self, address):
         try:
             peer = IPv4Address(address)
         except (TypeError, ValueError):
             return False
         return (
-            peer in self.subnet and (allow_loopback or not peer.is_loopback)
+            peer in self.subnet
             and peer not in (self.subnet.network_address, self.subnet.broadcast_address)
         )
 

@@ -1,6 +1,6 @@
 [project]
 name = "personal-cam"
-version = "1.0.0rc1"
+version = "1.0.0rc2"
 requires-python = ">=3.13,<3.14"
 dependencies = [
   "aiohttp==3.14.5",

@@ -20,7 +20,7 @@ async def test_decodes_changing_picture_and_audible_tone():
     await phone.setLocalDescription(await phone.createOffer())
     peer, answer = await make_answer(
         phone.localDescription.sdp, "127.0.0.1", "127.0.0.1", IPv4Network("127.0.0.0/8"),
-        synthetic_tracks(), ports=(0,), allow_loopback=True,
+        synthetic_tracks(), ports=(0,),
     )
     try:
         await phone.setRemoteDescription(answer)
