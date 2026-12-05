@@ -9,5 +9,6 @@ dist/
 *.key
 *.pfx
 *.cer
+*.mobileconfig
 *.pcap*
 .env*

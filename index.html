@@ -1,4 +1,5 @@
 ---
 layout: null
 ---
-{% include_relative site/index.html %}
+{% capture landing %}{% include_relative site/index.html %}{% endcapture %}
+{{ landing | replace: 'href="site.css"', 'href="site/site.css"' }}

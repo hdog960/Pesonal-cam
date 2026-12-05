@@ -13,7 +13,7 @@ import winerror
 
 from personal_cam.firewall import configure
 from personal_cam.host import Host
-from personal_cam.security import Vault
+from personal_cam.security import Vault, iphone_profile
 
 DATA = Path(os.environ["LOCALAPPDATA"]) / "PersonalCam"
 
@@ -109,8 +109,8 @@ class Desktop:
         ttk.Label(
             body, text=(
                 "1. Allow the scoped Windows Firewall rules for this home network.\n"
-                "2. Export the CA certificate. Move it directly to the iPhone with a USB drive. "
-                "Open it in Files, install the profile, then enable full trust in Settings → "
+                "2. Export the iPhone trust profile. Move it directly to the iPhone with a USB drive "
+                "or an authenticated file transfer. Open it, install it in Settings, then enable full trust in "
                 "General → About → Certificate Trust Settings.\n"
                 "3. Open the address below in Safari. Use Share → Add to Home Screen, "
                 "open the icon, then start pairing here."
@@ -122,7 +122,7 @@ class Desktop:
         self.fp.pack(anchor=tk.W, pady=8)
         setup = ttk.Frame(body)
         setup.pack(anchor=tk.W, pady=4)
-        self.export = ttk.Button(setup, text="Export CA certificate", command=self.export_ca)
+        self.export = ttk.Button(setup, text="Export iPhone trust profile", command=self.export_ca)
         self.export.pack(side=tk.LEFT, padx=(0, 8))
         self.firewall = ttk.Button(setup, text="Configure firewall", command=self.configure_firewall)
         self.firewall.pack(side=tk.LEFT)
@@ -184,12 +184,13 @@ class Desktop:
             if not certificate:
                 return
             destination = filedialog.asksaveasfilename(
-                parent=self.phone, defaultextension=".cer", initialfile="Personal-Cam-CA.cer",
-                filetypes=[("Public CA certificate", "*.cer")],
+                parent=self.phone, defaultextension=".mobileconfig", initialfile="Personal-Cam.mobileconfig",
+                filetypes=[("iPhone trust profile", "*.mobileconfig"), ("Public CA certificate", "*.cer")],
             )
             if destination:
                 try:
-                    Path(destination).write_bytes(certificate)
+                    path = Path(destination)
+                    path.write_bytes(certificate if path.suffix.lower() == ".cer" else iphone_profile(certificate))
                 except OSError:
                     messagebox.showerror("Personal Cam", "Could not save that certificate file.", parent=self.phone)
 

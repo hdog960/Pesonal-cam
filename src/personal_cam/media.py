@@ -1,12 +1,15 @@
 """One LAN-bound, bundled WebRTC peer. No discovery service is configured."""
 import asyncio
 import re
+import socket
 from ipaddress import IPv4Address, IPv4Network
 
 import av
 from aioice.ice import Candidate, StunProtocol, candidate_foundation, candidate_priority
 from aiortc import RTCBundlePolicy, RTCConfiguration, RTCPeerConnection, RTCRtpSender, RTCSessionDescription
 from aiortc.sdp import SessionDescription
+
+from personal_cam.network import bind_ipv4
 
 UDP_PORTS = range(45181, 45185)
 
@@ -29,7 +32,7 @@ class PhoneDatagrams(StunProtocol):
             super().datagram_received(data, addr)
 
 
-def restrict_ice(peer, local_ip, remote_ip, ports=UDP_PORTS):
+def restrict_ice(peer, local_ip, remote_ip, ports=UDP_PORTS, interface_index=None):
     """Limit the pinned aioice implementation before it opens a socket."""
     connections = {
         t.receiver.transport.transport.iceGatherer._connection
@@ -47,12 +50,16 @@ def restrict_ice(peer, local_ip, remote_ip, ports=UDP_PORTS):
             loop = asyncio.get_running_loop()
             for port in ports:
                 try:
-                    transport, protocol = await loop.create_datagram_endpoint(
-                        lambda: PhoneDatagrams(conn, remote_ip),
-                        local_addr=(local_ip, port),
-                    )
+                    udp = bind_ipv4(local_ip, port, socket.SOCK_DGRAM, interface_index)
                 except OSError:
                     continue
+                try:
+                    transport, protocol = await loop.create_datagram_endpoint(
+                        lambda: PhoneDatagrams(conn, remote_ip), sock=udp,
+                    )
+                except BaseException:
+                    udp.close()
+                    raise
                 address, bound_port = transport.get_extra_info("sockname")
                 candidate = Candidate(
                     candidate_foundation("host", "udp", address), 1, "udp",
@@ -110,7 +117,7 @@ def local_offer(raw, remote_ip, network, *, allow_loopback=False):
 
 
 async def make_answer(raw, local_ip, remote_ip, network, tracks, *,
-                      ports=UDP_PORTS, allow_loopback=False):
+                      ports=UDP_PORTS, allow_loopback=False, interface_index=None):
     offer = local_offer(raw, remote_ip, network, allow_loopback=allow_loopback)
     description = SessionDescription.parse(offer)
     peer = RTCPeerConnection(RTCConfiguration(
@@ -127,7 +134,7 @@ async def make_answer(raw, local_ip, remote_ip, network, tracks, *,
             transceiver.setCodecPreferences([
                 codec for name in names for codec in capabilities if codec.mimeType == name
             ])
-        restrict_ice(peer, local_ip, remote_ip, ports)
+        restrict_ice(peer, local_ip, remote_ip, ports, interface_index)
         await peer.setRemoteDescription(RTCSessionDescription(offer, "offer"))
         await peer.setLocalDescription(await peer.createAnswer())
         return peer, peer.localDescription

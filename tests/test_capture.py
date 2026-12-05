@@ -53,3 +53,20 @@ async def test_50_start_stop_cycles_release_worker_and_tracks():
             await capture.stop()
             assert child.returncode is not None and not capture.healthy
             assert all(track.readyState == "ended" for track in tracks.values())
+
+
+@pytest.mark.asyncio
+async def test_capture_worker_loss_reports_unhealthy_and_allows_recapture():
+    capture = Capture(lambda: [sys.executable, str(Path(__file__).with_name("pipe_fixture.py"))])
+    async with asyncio.timeout(12):
+        try:
+            await capture.start("generated camera", "generated microphone")
+            child = capture.child
+            child.kill()
+            await capture.reader
+            assert not capture.healthy
+            await capture.stop()
+            await capture.start("generated camera", "generated microphone")
+            assert capture.healthy and capture.child is not child
+        finally:
+            await capture.stop()

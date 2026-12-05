@@ -3,6 +3,8 @@ import asyncio
 import ctypes
 import json
 import os
+import socket
+import struct
 import subprocess
 from dataclasses import dataclass
 from ipaddress import IPv4Address, IPv4Network
@@ -25,6 +27,22 @@ $networks = @(foreach ($profile in $private) {
 })
 ConvertTo-Json -InputObject $networks -Compress
 """
+
+
+def bind_ipv4(address, port, kind, interface_index=None):
+    sock = socket.socket(socket.AF_INET, kind)
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        if interface_index is not None:
+            # Windows SDK ws2ipdef.h. IP_UNICAST_IF accepts a network-order index.
+            option = getattr(socket, "IP_UNICAST_IF", 31)
+            sock.setsockopt(socket.IPPROTO_IP, option, struct.pack("!I", interface_index))
+        sock.bind((address, port))
+        sock.setblocking(False)
+    except BaseException:
+        sock.close()
+        raise
+    return sock
 
 
 @dataclass(frozen=True)

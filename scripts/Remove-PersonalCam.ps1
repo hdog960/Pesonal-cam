@@ -14,6 +14,12 @@ if (Test-Path -LiteralPath $data) {
     if ($entry.FullName -ne $data -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'The Personal Cam data path is not a regular local directory.'
     }
-    $entry.Delete($true)
+    foreach ($name in @('private.dat', 'private.new')) {
+        $file = Join-Path $entry.FullName $name
+        if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file }
+    }
+    Get-ChildItem -LiteralPath $entry.FullName -Filter 'personal-cam-*.pem' -File |
+        ForEach-Object { Remove-Item -LiteralPath $_.FullName }
+    if (!(Get-ChildItem -LiteralPath $entry.FullName -Force | Select-Object -First 1)) { $entry.Delete() }
 }
 Write-Output 'Personal Cam data and firewall rules were removed. Remove the portable folder and the iPhone CA and icon.'

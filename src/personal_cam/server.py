@@ -163,6 +163,7 @@ class ViewerServer:
                     peer, answer = await make_answer(
                         sdp, self.lan.address, request.remote, self.lan.subnet, tracks,
                         allow_loopback=self.allow_loopback,
+                        interface_index=self.lan.index,
                     )
                 if not self.permitted or not self.capture.healthy:
                     await peer.close()

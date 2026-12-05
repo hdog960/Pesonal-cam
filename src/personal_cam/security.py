@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import json
+import plistlib
 import secrets
 import ssl
 import tempfile
@@ -10,6 +11,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from ipaddress import IPv4Address
 from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
 
 import win32crypt
 from cryptography import x509
@@ -127,6 +129,26 @@ class TLSIdentity:
     renew_at: datetime
 
 
+def iphone_profile(root_der):
+    root = x509.load_der_x509_certificate(root_der)
+    common_name = root.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value
+    identifier = "personalcam.local." + hashlib.sha256(root_der).hexdigest()[:24]
+
+    def payload(name, kind, identifier):
+        return {
+            "PayloadDisplayName": name, "PayloadType": kind,
+            "PayloadIdentifier": identifier, "PayloadVersion": 1,
+            "PayloadUUID": str(uuid5(NAMESPACE_URL, identifier)).upper(),
+        }
+
+    certificate = payload(common_name, "com.apple.security.root", identifier + ".certificate")
+    certificate.update(PayloadCertificateFileName="Personal-Cam-CA.cer", PayloadContent=root_der)
+    profile = payload(common_name, "Configuration", identifier)
+    profile.update(PayloadDescription="Trusts your PC's local Personal Cam HTTPS certificate.",
+                   PayloadContent=[certificate])
+    return plistlib.dumps(profile)
+
+
 def _name(common_name):
     return x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, common_name)])
 
@@ -195,7 +217,7 @@ def create_tls(vault, address, context=None):
     )
     # OpenSSL's loader needs a path. The temporary bytes contain only an
     # encrypted PKCS#8 key and a public certificate.
-    with tempfile.NamedTemporaryFile(dir=vault.directory, suffix=".pem", delete=False) as handle:
+    with tempfile.NamedTemporaryFile(dir=vault.directory, prefix="personal-cam-", suffix=".pem", delete=False) as handle:
         temporary = Path(handle.name)
         handle.write(leaf.public_bytes(serialization.Encoding.PEM) + encrypted_key)
     try:

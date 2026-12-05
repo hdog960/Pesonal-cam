@@ -1,12 +1,13 @@
 """Desktop-owned lifecycle. The HTTP viewer never calls capture controls."""
 import asyncio
+import socket
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from aiohttp import web
 
 from personal_cam.capture import CAPTURE_ERROR, Capture, enumerate_devices
-from personal_cam.network import HTTPS_PORT, available_networks, suspended_milliseconds
+from personal_cam.network import HTTPS_PORT, available_networks, bind_ipv4, suspended_milliseconds
 from personal_cam.security import create_tls
 from personal_cam.server import ViewerServer
 
@@ -72,16 +73,20 @@ class Host:
                 )
             return
         runner = None
+        listener = None
         try:
             identity = create_tls(self.vault, next_lan.address)
             viewer = ViewerServer(self.vault, self.capture, next_lan)
             runner = web.AppRunner(viewer.app, access_log=None, shutdown_timeout=1)
             await runner.setup()
-            site = web.TCPSite(runner, next_lan.address, HTTPS_PORT, ssl_context=identity.context)
+            listener = bind_ipv4(next_lan.address, HTTPS_PORT, socket.SOCK_STREAM, next_lan.index)
+            site = web.SockSite(runner, listener, ssl_context=identity.context)
             await site.start()
         except BaseException as error:
             if runner:
                 await runner.cleanup()
+            if listener:
+                listener.close()
             if isinstance(error, asyncio.CancelledError):
                 raise
             self.state = "Error"

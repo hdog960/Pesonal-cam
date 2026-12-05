@@ -1,10 +1,11 @@
 import hashlib
+import plistlib
 import ssl
 
 import pytest
 from cryptography import x509
 
-from personal_cam.security import Pairing, Vault, create_tls
+from personal_cam.security import Pairing, Vault, create_tls, iphone_profile
 
 
 def test_code_needs_windows_confirmation_and_reset_invalidates(tmp_path):
@@ -49,3 +50,13 @@ def test_tls_identity_persists_and_changes_leaf_when_ip_changes(tmp_path):
     assert str(san.value.get_values_for_type(x509.IPAddress)[0]) == "192.168.1.20"
     assert hashlib.sha256(moved.root).hexdigest().upper() == moved.fingerprint.replace(":", "")
     assert not list(tmp_path.glob("*.pem"))
+
+
+def test_iphone_profile_contains_only_the_public_root(tmp_path):
+    authority = create_tls(Vault(tmp_path), "192.168.1.11")
+    data = plistlib.loads(iphone_profile(authority.root))
+    assert data["PayloadType"] == "Configuration"
+    assert len(data["PayloadContent"]) == 1
+    certificate, = data["PayloadContent"]
+    assert certificate["PayloadType"] == "com.apple.security.root"
+    assert certificate["PayloadContent"] == authority.root
