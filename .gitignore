@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+build/
+dist/
+*.dat
+*.new
+*.pem
+*.key
+*.pfx
+*.cer
+*.pcap*
+.env*

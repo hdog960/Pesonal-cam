@@ -1,0 +1,55 @@
+import asyncio
+import sys
+from pathlib import Path
+
+import pytest
+from av import VideoFrame
+from aiortc.mediastreams import MediaStreamError
+
+from personal_cam.capture import Capture, CaptureTrack, unpack_video
+from personal_cam.capture_worker import pack_video
+
+
+def test_video_pipe_carries_only_visible_planes():
+    original = VideoFrame(642, 480, "yuv420p")
+    for n, plane in enumerate(original.planes):
+        plane.update(bytes([40 + 10 * n]) * plane.buffer_size)
+    packed = pack_video(original)
+    assert len(packed) == 642 * 480 * 3 // 2
+    decoded = unpack_video(642, 480, packed)
+    assert pack_video(decoded) == packed
+
+
+@pytest.mark.asyncio
+async def test_slow_consumer_only_gets_latest_video_and_stop_clears_frames():
+    track = CaptureTrack("video")
+    for frame in range(100):
+        track.put(frame)
+    assert await track.recv() == 99
+    track.put(100)
+    track.stop()
+    with pytest.raises(MediaStreamError):
+        await track.recv()
+
+
+@pytest.mark.asyncio
+async def test_audio_queue_drops_oldest_at_limit():
+    track = CaptureTrack("audio")
+    for frame in range(100):
+        track.put(frame)
+    assert await track.recv() == 94
+
+
+@pytest.mark.asyncio
+async def test_50_start_stop_cycles_release_worker_and_tracks():
+    capture = Capture(lambda: [sys.executable, str(Path(__file__).with_name("pipe_fixture.py"))])
+    async with asyncio.timeout(90):
+        for _ in range(50):
+            await capture.start("generated camera", "generated microphone")
+            tracks = capture.subscribe().copy()
+            audio, video = await asyncio.gather(tracks["audio"].recv(), tracks["video"].recv())
+            assert audio.samples == 960 and video.width == 320
+            child = capture.child
+            await capture.stop()
+            assert child.returncode is not None and not capture.healthy
+            assert all(track.readyState == "ended" for track in tracks.values())

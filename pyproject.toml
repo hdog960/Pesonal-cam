@@ -1,0 +1,30 @@
+[project]
+name = "personal-cam"
+version = "1.0.0rc1"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "aiohttp==3.14.5",
+  "aioice==0.15.1",
+  "aiortc==1.17.2",
+  "av==19.0.2",
+  "cryptography==51.0.1",
+  "pywin32==312; sys_platform == 'win32'",
+]
+
+[dependency-groups]
+dev = [
+  "cython==3.3.2",
+  "delvewheel==1.13.4",
+  "pip-audit==2.10.1",
+  "playwright==1.65.3",
+  "pyinstaller==6.22.3",
+  "pytest==9.2.0",
+  "pytest-asyncio==1.5.0",
+  "setuptools==84.2.1",
+  "wheel==0.48.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"

@@ -1,0 +1,11 @@
+{
+  "id": "/",
+  "name": "Personal Cam",
+  "short_name": "Personal Cam",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101519",
+  "theme_color": "#101519",
+  "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]
+}

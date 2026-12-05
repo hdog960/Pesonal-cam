@@ -1,0 +1,37 @@
+name: Windows verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
+        with:
+          version: '0.13.13'
+      - run: uv python install 3.13.18
+      - run: uv sync --locked --python 3.13.18
+      - run: uv run --no-sync pytest -q -W error::pytest.PytestUnraisableExceptionWarning
+      - run: node --check src/personal_cam/viewer/viewer.js
+      - run: uv run --no-sync python scripts/browser-smoke.py --media
+      - run: uv run --no-sync python scripts/soak.py --seconds 60
+      - run: uv export --locked --no-dev --no-emit-project --output-file runtime-requirements.txt
+      - run: uv run --no-sync pip-audit --no-deps --disable-pip --require-hashes -r runtime-requirements.txt
+      - run: ./scripts/prepare-lgpl.ps1
+      - run: uv run --no-sync pytest -q -W error::pytest.PytestUnraisableExceptionWarning
+      - run: uv run --no-sync python scripts/browser-smoke.py --media
+      - run: ./scripts/build.ps1
+      - run: uv run --no-sync python scripts/package-smoke.py dist/PersonalCam
+      # The public workflow verifies generation. Redistributable binary assets
+      # require the dependency license gate in docs/THIRD-PARTY.md.
